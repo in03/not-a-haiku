@@ -1,8 +1,13 @@
 /**
  * Counts syllables: a dictionary lookup first, then a very small neural network for anything it hasn't heard of.
  */
-import cmuDict from './data/cmu-syllables.json';
+import dictionary from './data/cmu-syllables.json?raw';
 import { predictSyllables } from './syllable-model.js';
+
+// Imported as text on purpose. As a normal JSON import, Vite writes all 126,000 words out as one giant object
+// literal, and just reading it overflows the stack on an iPhone ("Maximum call stack size exceeded").
+/** @type {Record<string, number>} */
+const cmuDict = JSON.parse(dictionary);
 
 /** @param {...any} args Only shows up when dev tools are set to "Verbose" */
 function verboseLog(...args) {

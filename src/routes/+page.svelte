@@ -5,30 +5,16 @@
   import UnifiedHaikuInput from '$lib/components/UnifiedHaikuInput.svelte';
   import AnalysisResults from '$lib/components/AnalysisResults.svelte';
   import Toast from '$lib/components/Toast.svelte';
-  import ModelErrorModal from '$lib/components/ModelErrorModal.svelte';
   import OnboardingModal from '$lib/components/OnboardingModal.svelte';
   import { settingsStore } from '$lib/stores/settings.js';
   import { authStore } from '$lib/stores/auth.js';
   import { haikuStore } from '$lib/stores/haiku-db.js';
   import { poemTypes, detectPoemType } from '$lib/poemTypes.js';
   import { analyzeHaiku } from '$lib/github-models.js';
-  import { initializeSyllableCounter } from '$lib/onnx-syllable-counter.js';
   import confetti from 'canvas-confetti';
   import { onMount, onDestroy, tick } from 'svelte';
   
-  // Initialize syllable counter on mount
   onMount(async () => {
-    try {
-      const success = await initializeSyllableCounter();
-      if (!success) {
-        modelError = new Error('Failed to initialize syllable counter');
-        showModelError = true;
-      }
-    } catch (error) {
-      modelError = error instanceof Error ? error : new Error(String(error));
-      showModelError = true;
-    }
-    
     // Check for edit haiku data from session storage
     if (typeof window !== 'undefined') {
       const editHaikuData = sessionStorage.getItem('editHaiku');
@@ -69,14 +55,6 @@
       }
     }
     
-    // Global error handler for ML errors
-    window.addEventListener('error', (event) => {
-      if (event.error && event.error.message && event.error.message.includes('ML syllable counting failed')) {
-        modelError = event.error;
-        showModelError = true;
-      }
-    });
-
     // Show onboarding modal for new users
     // Note: We'll use a reactive statement to handle auth store initialization timing
 
@@ -108,11 +86,6 @@
   let toastType = 'info';
   let celebrationIndex = 0;
   
-  // Model error state
-  let showModelError = false;
-  /** @type {Error | null} */
-  let modelError = null;
-
   // Onboarding modal state
   let showOnboarding = false;
   let onboardingChecked = false;
@@ -855,12 +828,6 @@
   message={toastMessage}
   type={toastType}
   on:close={() => showToast = false}
-/>
-
-<!-- Model Error Modal -->
-<ModelErrorModal
-  bind:isOpen={showModelError}
-  error={modelError}
 />
 
 <!-- Onboarding Modal -->

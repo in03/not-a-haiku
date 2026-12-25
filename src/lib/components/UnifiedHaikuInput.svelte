@@ -1,6 +1,6 @@
 <script>
   import { createEventDispatcher, onMount, tick } from 'svelte';
-  import { validateHaiku, countHaikuSyllables } from '../onnx-syllable-counter.js';
+  import { validateHaiku, countHaikuSyllables } from '../syllables.js';
   import { settingsStore, defaultSettings } from '$lib/stores/settings.js';
   import { poemTypes } from '../poemTypes.js';
   import { convertTextToSpeechWithTiming, playAudioWithWordTiming, streamTextToSpeechWithTiming, simpleTextToSpeechWithTiming, isValidApiKey } from '../elevenlabs-tts.js';

@@ -17,7 +17,7 @@ A haiku writing app that validates syllable count in real-time and helps you tur
 ## Features
 
 - 🎯 **Real-time syllable counting** - Instant feedback as you type
-- 🤖 **ONNX ML Model** - 95.82% accurate syllable prediction for unknown words
+- 🤖 **Tiny neural network** - 95.82% accurate syllable prediction for unknown words, in plain JavaScript
 - 📖 **CMU Dictionary** - 126K+ words with 100% accurate syllable counts  
 - 🧠 **AI Analysis** - Rate, critique and categorize your poems using GitHub Models
 - 🏷️ **Smart Tagging** - Automatic categorization and task tracking
@@ -47,18 +47,18 @@ pnpm build
 
 ### Syllable Counting Strategy
 - **Complete words**: CMU Dictionary lookup (100% accurate)
-- **Partial/Unknown words**: ONNX neural network (95.82% accurate)
+- **Partial/Unknown words**: a small GRU network (95.82% accurate)
 
 ### Performance
 - **Dictionary**: ~2MB compressed JSON (126K words)
-- **ONNX Model**: ~31KB optimized for web
+- **Model**: ~36KB, no WebAssembly or runtime to download
 - **Validation**: <5ms typical response time
-- **Memory**: ~10-20MB total including dictionary and model
 
 ### Components
 - `HaikuEditor.svelte` - Main editor with syllable enforcement
 - `Toast.svelte` - Success/error notifications  
-- `onnx-syllable-counter.js` - ONNX-based counting logic
+- `syllables.js` - Dictionary lookup, then the model
+- `syllable-model.js` - The neural network itself. Weights are exported from `src/ml/syllable_model.onnx`
 
 ## How It Works
 

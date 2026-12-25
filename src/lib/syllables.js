@@ -1,155 +1,20 @@
 /**
- * ONNX-based syllable counter using dictionary lookup with ML fallback
- * Similar to the Elixir implementation but for JavaScript/SvelteKit
- * 
- * Verbose logging shows:
- * - Dict lookup vs ML inference timing
- * - Character encoding for ML model input
- * - Raw ML output values before rounding
- * - Overall haiku validation timing
+ * Counts syllables: a dictionary lookup first, then a very small neural network for anything it hasn't heard of.
  */
-
-import * as ort from 'onnxruntime-web';
 import cmuDict from './data/cmu-syllables.json';
-import modelMetadata from '../ml/model_metadata.json';
-import { base } from '$app/paths';
+import { predictSyllables } from './syllable-model.js';
 
-// Model session cache
-let modelSession = null;
-let isModelLoaded = false;
-let isModelLoading = false;
-
-// Simple dictionary lookup is fast enough - no caching needed
-
-// Verbose logging that respects Chrome dev tools log level
+/** @param {...any} args Only shows up when dev tools are set to "Verbose" */
 function verboseLog(...args) {
-  // Use console.debug which respects Chrome's "Verbose" log level setting
   console.debug('[VERBOSE]', ...args);
 }
 
-/**
- * Initialize ONNX model session
- */
-async function initializeModel() {
-  if (isModelLoaded) return;
-  if (isModelLoading) {
-    // Wait for the current loading to complete
-    while (isModelLoading && !isModelLoaded) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-    return;
-  }
-  
-  isModelLoading = true;
-  
-  try {
-    // Load the ONNX model from static directory
-    // Handle base path for GitHub Pages deployment
-    const modelPath = `${base}/syllable_model.onnx`;
-    console.log('Loading ONNX model from:', modelPath);
-    
-    modelSession = await ort.InferenceSession.create(modelPath);
-    isModelLoaded = true;
-    console.log('ONNX syllable model loaded successfully');
-
-  } catch (error) {
-    console.error('Failed to load ONNX model:', error);
-    console.error('Model path attempted:', `${base}/syllable_model.onnx`);
-    console.error('Base path:', base);
-    throw new Error('ML model initialization failed');
-  } finally {
-    isModelLoading = false;
-  }
+/** @param {string} word */
+function mlSyllableCount(word) {
+  const guess = predictSyllables(word);
+  verboseLog(`Model: "${word}" -> ${guess.toFixed(4)}`);
+  return Math.max(1, Math.round(guess));
 }
-
-
-/**
- * Preprocess word for ONNX model input
- */
-function preprocessWord(word) {
-  const cleanWord = word.toLowerCase().replace(/[^a-z'-]/g, '');
-  const maxLength = modelMetadata.character_encoding.max_word_length;
-  const alphabet = modelMetadata.character_encoding.alphabet;
-  const alphabetSize = modelMetadata.character_encoding.alphabet_size;
-  
-  // Create one-hot encoded tensor
-  const tensor = new Float32Array(maxLength * alphabetSize);
-  
-  // Fill with zeros initially
-  for (let i = 0; i < maxLength * alphabetSize; i++) {
-    tensor[i] = 0;
-  }
-  
-  // Encode each character
-  for (let i = 0; i < Math.min(cleanWord.length, maxLength); i++) {
-    const char = cleanWord[i];
-    const charIndex = alphabet.indexOf(char);
-    
-    if (charIndex !== -1) {
-      const tensorIndex = i * alphabetSize + charIndex;
-      tensor[tensorIndex] = 1;
-    }
-  }
-  
-  return tensor;
-}
-
-/**
- * Run ML inference for syllable counting
- */
-async function mlSyllableCount(word) {
-  if (!word || word.length === 0) return 0;
-  
-  try {
-    // Ensure model is loaded
-    if (!isModelLoaded) {
-      await initializeModel();
-    }
-    
-    const cleanWord = word.toLowerCase().replace(/[^a-z'-]/g, '');
-    verboseLog(`ML encoding: "${cleanWord}" -> [${cleanWord.split('').join(', ')}]`);
-    
-    // Preprocess input
-    const inputTensor = preprocessWord(word);
-    const inputShape = [1, modelMetadata.character_encoding.max_word_length, modelMetadata.character_encoding.alphabet_size];
-    
-    // Create input tensor
-    const input = new ort.Tensor('float32', inputTensor, inputShape);
-    
-    // Get the correct input name from the model
-    const inputName = modelSession.inputNames[0];
-
-    
-    // Run inference
-    const feeds = { [inputName]: input };
-    const results = await modelSession.run(feeds);
-    
-
-    
-    // Get output - use the correct output name from the model
-    const outputName = modelSession.outputNames[0];
-
-    let output = results[outputName];
-    
-    if (!output) {
-      console.error('No output found in ONNX results:', results);
-      throw new Error('ONNX model output not found');
-    }
-    
-    const rawOutput = output.data[0];
-    const syllableCount = Math.round(rawOutput);
-    verboseLog(`ML raw output: ${rawOutput.toFixed(4)} -> ${syllableCount} syllables`);
-    
-    // Ensure minimum 1 syllable
-    return Math.max(1, syllableCount);
-    
-  } catch (error) {
-    console.error('ML inference failed:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    throw new Error(`ML syllable counting failed for word "${word}": ${errorMessage}`);
-  }
-}
-
 
 /**
  * Extract words with completion status from text
@@ -196,7 +61,7 @@ async function countWordSyllables(word, isComplete) {
   }
   
   // ALWAYS check dictionary first, regardless of completion status
-  const dictResult = cmuDict[cleanWord];
+  const dictResult = Object.hasOwn(cmuDict, cleanWord) ? cmuDict[cleanWord] : undefined; // hasOwn, or "constructor" isn't a number
   if (dictResult !== undefined) {
     const dictTime = performance.now() - startTime;
     verboseLog(`Dict lookup: "${cleanWord}" = ${dictResult} syllables (${dictTime.toFixed(2)}ms)`);
@@ -204,7 +69,7 @@ async function countWordSyllables(word, isComplete) {
   }
   
   // If not in dictionary, use ML
-  const mlResult = await mlSyllableCount(cleanWord);
+  const mlResult = mlSyllableCount(cleanWord);
   const mlTime = performance.now() - startTime;
   verboseLog(`ML inference${isComplete ? '' : ' (partial)'}: "${cleanWord}" = ${mlResult} syllables (${mlTime.toFixed(2)}ms)`);
   
@@ -311,17 +176,3 @@ export async function validateHaiku(content, expectedSyllables = [5, 7, 5], poem
     feedback
   };
 }
-
-
-/**
- * Initialize the model on module load
- */
-export async function initializeSyllableCounter() {
-  try {
-    await initializeModel();
-    return true;
-  } catch (error) {
-    console.error('Failed to initialize syllable counter:', error);
-    return false;
-  }
-} 

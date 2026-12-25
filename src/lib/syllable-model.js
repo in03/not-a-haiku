@@ -6,7 +6,7 @@
  * same sums with nothing to download, nothing to wait for and nothing to fail.
  */
 import encoded from '../ml/syllable-weights.js';
-import metadata from '../ml/model_metadata.json';
+import metadata from '../ml/model_metadata.json' with { type: 'json' };
 
 const { alphabet, max_word_length: LENGTH, alphabet_size: LETTERS } = metadata.character_encoding;
 const UNITS = 16;

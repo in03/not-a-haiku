@@ -114,12 +114,7 @@ function createAuthStore() {
       };
       saveAuthState(newState);
       
-      // Auto-enable GitHub-related features when user signs in
-      settingsStore.update(settings => ({
-        ...settings,
-        enableSync: true,
-        enableCritique: true
-      }));
+      settingsStore.update(settings => ({ ...settings, enableSync: true }));
       
       return newState;
     }),
@@ -166,17 +161,14 @@ function createAuthStore() {
               isLoading: false,
               error: null
             });
-          } else {
-            // Token is invalid, clear auth
-            update(state => state);
-            if (browser) {
-              localStorage.removeItem('github_auth');
-            }
+          } else if (response.status === 401) {
+            localStorage.removeItem('github_auth');
             set(initialState);
+          } else {
+            set({ ...currentState, isLoading: false, error: null });
           }
         } catch (error) {
-          console.warn('Auth token validation failed:', error);
-          set(initialState);
+          set({ ...currentState, isLoading: false, error: null }); // offline isn't the same as signed out
         }
       }
     }

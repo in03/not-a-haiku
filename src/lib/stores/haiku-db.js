@@ -24,6 +24,14 @@ const DB_NAME = 'HaikuDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'haikus';
 
+/** Which poems were deleted and when, so another device's copy doesn't bring them back. */
+export const buried = {
+  /** @returns {Record<string, number>} */
+  read() { try { return JSON.parse(localStorage.getItem('deleted-poems') ?? '{}'); } catch { return {}; } },
+  /** @param {Record<string, number>} all */
+  write(all) { try { localStorage.setItem('deleted-poems', JSON.stringify(all)); } catch { /* private window */ } }
+};
+
 class HaikuDatabase {
   constructor() {
     this.db = null;
@@ -175,6 +183,27 @@ class HaikuDatabase {
       request.onsuccess = () => {
         resolve(updated);
       };
+    });
+  }
+
+  /**
+   * Write whole poems exactly as they are, keeping their dates. Used by sync and undo.
+   * Anything edited here since the copies were compared is left alone.
+   * @param {{ poems: any[], deleted: Record<string, number> }} copy
+   */
+  async apply({ poems, deleted }) {
+    await this.init();
+    return new Promise((resolve, reject) => {
+      const transaction = this.db.transaction([STORE_NAME], 'readwrite');
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const here = new Map(request.result.map((p) => [p.id, p]));
+        for (const p of poems) if (!here.has(p.id) || p.updatedAt > here.get(p.id).updatedAt) store.put(p);
+        for (const [id, at] of Object.entries(deleted)) if (here.has(id) && here.get(id).updatedAt <= at) store.delete(id);
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(new Error(`Failed to save poems: ${transaction.error?.message}`));
     });
   }
 
@@ -412,11 +441,22 @@ function createHaikuStore() {
     async delete(id) {
       try {
         await haikuDB.delete(id);
+        buried.write({ ...buried.read(), [id]: Date.now() });
         update(haikus => haikus.filter(h => h.id !== id));
       } catch (error) {
         console.error('Failed to delete haiku:', error);
         throw error;
       }
+    },
+
+    /**
+     * Undo a delete
+     */
+    async restore(haiku) {
+      const back = { ...haiku, updatedAt: Date.now() }, { [haiku.id]: _, ...rest } = buried.read();
+      buried.write(rest);
+      await haikuDB.apply({ poems: [back], deleted: {} });
+      update(haikus => [back, ...haikus]);
     },
 
     /**

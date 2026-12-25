@@ -1,85 +1,36 @@
 # Not a Haiku 🍃
 
-A haiku writing app that validates syllable count in real-time and helps you turn tasks into poetry.
-
 `#ForTheLoveOfCode`
 
 **Live at: [haiku.trevatt.co](https://haiku.trevatt.co)**
 
-## What It Does
+## What it does
 
-*Not a Haiku* helps you write haikus (or other syllable-constrained poetry). It validates syllable count in real-time using fast dictionary lookup combined with a tiny client-side neural model. It also rates, critiques and tags your haikus using AI analysis powered by GitHub models.
+A notebook that only takes haiku. More or less.
 
-<img src="https://github.com/user-attachments/assets/8271a417-5c9b-4142-a374-6f1d5e7ae0e4" width=640 height=384/>
+Write a line and a stone is laid for every syllable. When a line is full, the next one starts by itself. Poems you keep settle into the ground below, and if one isn't quite a haiku, it lets you keep it anyway. It also takes tanka, cinquains, shadormas, nonets and etherees.
 
-> Real-time syllable counting and line validation
-
-## Features
-
-- 🎯 **Real-time syllable counting** - Instant feedback as you type
-- 🤖 **Tiny neural network** - 95.82% accurate syllable prediction for unknown words, in plain JavaScript
-- 📖 **CMU Dictionary** - 126K+ words with 100% accurate syllable counts  
-- 🧠 **AI Analysis** - Rate, critique and categorize your poems using GitHub Models
-- 🏷️ **Smart Tagging** - Automatic categorization and task tracking
-- 🔍 **Content Management** - Search, edit, and organize your haikus
-- ✨ **Multiple Poem Types** - Haiku, Tanka, Cinquain, Nonet, Etheree
-- 🔄 **GitHub Sync** - Backup and sync across devices using GitHub Gist
-- 🎉 **Celebration effects** - Confetti ofc
-
-<img src="https://github.com/user-attachments/assets/5788a2f0-265a-4976-9d30-32eff5faeff6" width=640 height=384/>
-
-> Supports multiple types of syllable constrained poetry
+- Poems are saved on your device. Sign in with GitHub to sync them through a private gist
+- Tick poems off, if they're really a to-do list
+- Reads poems aloud with your own ElevenLabs key
 
 ## Development
 
 ```bash
-# Install dependencies
 pnpm install
-
-# Start development server
 pnpm dev
-
-# Build for production
+pnpm test
 pnpm build
 ```
 
-## 🏗️ Architecture
+Deployed on Vercel. See `env.example` and `setup.md` for GitHub sign-in.
 
-### Syllable Counting Strategy
-- **Complete words**: CMU Dictionary lookup (100% accurate)
-- **Partial/Unknown words**: a small GRU network (95.82% accurate)
+## How it works
 
-### Performance
-- **Dictionary**: ~2MB compressed JSON (126K words)
-- **Model**: ~36KB, no WebAssembly or runtime to download
-- **Validation**: <5ms typical response time
-
-### Components
-- `HaikuEditor.svelte` - Main editor with syllable enforcement
-- `Toast.svelte` - Success/error notifications  
-- `syllables.js` - Dictionary lookup, then the model
-- `syllable-model.js` - The neural network itself. Weights are exported from `src/ml/syllable_model.onnx`
-
-## How It Works
-
-1. **Title Input** - User enters haiku title
-2. **Content Editing** - Real-time syllable validation as they type
-3. **Dynamic Feedback** - UI transforms when valid structure is achieved
-4. **Auto Enforcement** - Prevents over-limit typing, auto line breaks
-5. **Celebration** - Confetti and success messages when complete
-
-## 🌐 Deployment
-
-This project is configured via Vercel. With some work and some potentially limited features, deployment via GitHub Pages should also be possible using the static adapter.
-
-### Manual Deployment
-```bash
-# Build for production
-pnpm build
-
-# The build output will be in the `build/` directory
-```
-
+- `src/lib/count.js` counts syllables and decides where lines break. It works from the text rather than from key presses, because phone keyboards swipe, autocorrect and dictate
+- `src/lib/syllables.js` looks words up in the CMU dictionary (126K words), then asks a small neural network (`syllable-model.js`, 36KB of plain JavaScript) about anything it hasn't heard of
+- `src/lib/merge.js` and `sync.js` keep devices in step: the newest edit wins, and deleted poems stay deleted
+- `src/lib/components/Write.svelte` is the page you write on, `Land.svelte` is the hills, `Poem.svelte` is a kept poem
 
 ## 📝 License
 

@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" fill="#ffffff"/>
-  <text x="50" y="70" font-size="60" text-anchor="middle" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">🍃</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2b3e34"/><path d="M8 50c1-6 11-8 25-8s23 2 23 8-10 7-24 7S7 56 8 50Z" fill="#7f8a72"/><path d="M15 35c0-5 7-8 17-8s17 3 17 8-7 7-18 7-16-2-16-7Z" fill="#a9bcb0"/><path d="M23 19c0-5 4-8 10-8s9 4 9 8-4 8-10 8-9-3-9-8Z" fill="#f2b27a"/></svg>

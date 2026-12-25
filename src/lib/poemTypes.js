@@ -1,84 +1,22 @@
-/**
- * Poem type definitions
- * Central source of truth for all supported poem types
- */
-
+/** Every kind of poem, by syllables per line. The keys are saved in people's settings, so don't rename them.
+ * @type {Record<string, { name: string, shape: string, syllables: number[] }>} */
 export const poemTypes = {
-  haiku: {
-    name: 'Haiku',
-    description: 'Traditional Japanese',
-    syllables: [5, 7, 5]
-  },
-  tanka: {
-    name: 'Tanka',
-    description: 'Extended haiku',
-    syllables: [5, 7, 5, 7, 7]
-  },
-  cinquain: {
-    name: 'Cinquain',
-    description: 'American - Adelaide Crapsey',
-    syllables: [2, 4, 6, 8, 2]
-  },
-  nonet: {
-    name: 'Nonet',
-    description: 'Descending syllable count',
-    syllables: [9, 8, 7, 6, 5, 4, 3, 2, 1]
-  },
-  shadorma: {
-    name: 'Shadorma',
-    description: 'Spanish origin',
-    syllables: [3, 5, 3, 3, 7, 5]
-  },
-  etheree: {
-    name: 'Etheree',
-    description: 'Ascending syllable count',
-    syllables: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-  },
-  etheree_desc: {
-    name: 'Etheree',
-    description: 'Descending syllable count',
-    syllables: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
-  }
+  haiku: { name: 'Haiku', shape: '5 7 5', syllables: [5, 7, 5] },
+  tanka: { name: 'Tanka', shape: '5 7 5 7 7', syllables: [5, 7, 5, 7, 7] },
+  cinquain: { name: 'Cinquain', shape: '2 4 6 8 2', syllables: [2, 4, 6, 8, 2] },
+  shadorma: { name: 'Shadorma', shape: '3 5 3 3 7 5', syllables: [3, 5, 3, 3, 7, 5] },
+  nonet: { name: 'Nonet', shape: '9 to 1', syllables: [9, 8, 7, 6, 5, 4, 3, 2, 1] },
+  etheree: { name: 'Etheree', shape: '1 to 10', syllables: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  etheree_desc: { name: 'Etheree', shape: '10 to 1', syllables: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] }
 };
 
-/**
- * Get poem type by key
- */
-export function getPoemType(key) {
-  return poemTypes[key];
-}
+/** @param {string} name */
+export const withArticle = (name) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 
-/**
- * Detect poem type from content based on number of lines
- * @param {string} content - The poem content
- * @returns {string} The detected poem type key
- */
-export function detectPoemType(content) {
-  if (!content || !content.trim()) {
-    return 'haiku'; // Default
-  }
-  
-  const lines = content.split('\n').filter(line => line.trim().length > 0);
-  const lineCount = lines.length;
-  
-  // Find poem types that match the line count
-  const matchingTypes = Object.entries(poemTypes).filter(([, type]) => 
-    type.syllables.length === lineCount
-  );
-  
-  if (matchingTypes.length === 0) {
-    return 'haiku'; // Default fallback
-  }
-  
-  // If multiple matches, prefer based on order of preference
-  const preferenceOrder = ['haiku', 'tanka', 'cinquain', 'shadorma', 'nonet', 'etheree', 'etheree_desc'];
-  
-  for (const preferred of preferenceOrder) {
-    if (matchingTypes.some(([key]) => key === preferred)) {
-      return preferred;
-    }
-  }
-  
-  // Return the first match if no preference found
-  return matchingTypes[0][0];
+/** Best guess at what an older poem was meant to be. @param {string} text @param {(line: string) => number} count */
+export function guessType(text, count) {
+  const counts = text.trim().split('\n').map(count);
+  const off = (/** @type {number[]} */ goal) => (goal.length === counts.length ? goal.reduce((n, g, i) => n + Math.abs(g - counts[i]), 0) : Infinity);
+  const [best, score] = Object.entries(poemTypes).map(([key, t]) => /** @type {const} */ ([key, off(t.syllables)])).sort((a, b) => a[1] - b[1])[0];
+  return score === Infinity ? 'haiku' : best;
 }

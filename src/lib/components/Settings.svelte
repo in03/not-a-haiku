@@ -19,7 +19,6 @@
 <dialog bind:this={dialog} aria-labelledby="settings" onclick={(e) => { if (e.target === dialog) dialog.close(); }}>
   <form method="dialog">
     <header><h2 id="settings">Settings</h2><button class="quiet">Close</button></header>
-    <label class="row"><span>Tick poems off<small>For when they’re really a to-do list.</small></span><input type="checkbox" bind:checked={$settingsStore.enableTaskTracking} /></label>
     <label class="row"><span>Falling leaves<small>When a poem lands.</small></span><input type="checkbox" bind:checked={$settingsStore.enableConfetti} /></label>
     <div class="row">
       {#if $authStore.isAuthenticated}

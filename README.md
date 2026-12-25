@@ -11,8 +11,13 @@ A notebook that only takes haiku. More or less.
 Write a line and a stone is laid for every syllable. When a line is full, the next one starts by itself. Poems you keep settle into the ground below, and if one isn't quite a haiku, it lets you keep it anyway. It also takes tanka, cinquains, shadormas, nonets and etherees.
 
 - Poems are saved on your device. Sign in with GitHub to sync them through a private gist
-- Tick poems off, if they're really a to-do list
 - Reads poems aloud with your own ElevenLabs key
+
+## Where did V1 go?
+
+V1 had an AI critic that rated your poems, and a to-do list that made you write haiku to get anything done. The critic ran on GitHub Models, which [GitHub retired in July 2026](https://github.blog/changelog/2026-07-30-github-models-is-now-retired/), so V2 scales everything back to the writing.
+
+The old code is still on the [`v1` branch](https://github.com/in03/not-a-haiku/tree/v1).
 
 ## Development
 

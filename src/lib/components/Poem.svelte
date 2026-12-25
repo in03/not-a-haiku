@@ -1,19 +1,30 @@
 <script>
+  import { tick } from 'svelte';
   import { slide } from 'svelte/transition';
-  /** @type {{ poem: any, exact: boolean, todo: boolean, speaking: boolean, canSpeak: boolean, onedit: () => void, onremove: () => void, onspeak: () => void, ontick: () => void, ontag: (tag: string) => void, ontags: (tags: string[]) => void }} */
-  let { poem, exact, todo, speaking, canSpeak, onedit, onremove, onspeak, ontick, ontag, ontags } = $props();
+  /** @type {{ poem: any, exact: boolean, speaking: boolean, canSpeak: boolean, onedit: () => void, onremove: () => void, onspeak: () => void, ontag: (tag: string) => void, ontags: (tags: string[]) => void }} */
+  let { poem, exact, speaking, canSpeak, onedit, onremove, onspeak, ontag, ontags } = $props();
   let open = $state(false), copied = $state(false);
   const titled = $derived(poem.title && !/^untitled/i.test(poem.title));
-  const done = $derived(todo && poem.status === 'done');
   const when = $derived(new Date(poem.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(poem.createdAt).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }));
   async function copy() { try { await navigator.clipboard.writeText(poem.text); copied = true; setTimeout(() => (copied = false), 1600); } catch { /* the text is right there to select */ } }
+  /** Keeps each line on one line, by shrinking the lettering. @param {HTMLElement} el @param {string} _ the text, so it runs again after an edit */
+  function fit(el, _) {
+    const go = () => {
+      el.style.cssText = 'font-size: 21px; white-space: pre';
+      const size = Math.min(21, (21 * el.clientWidth) / Math.max(1, el.scrollWidth));
+      el.style.cssText = size < 11 ? '' : `font-size: ${size}px; white-space: pre`;
+    };
+    let wide = 0;
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== wide) { wide = el.clientWidth; go(); } });
+    ro.observe(el); document.fonts?.ready.then(go);
+    return { update: () => { tick().then(go); }, destroy: () => ro.disconnect() };
+  }
 </script>
 
-<article class:done>
+<article>
   {#if titled}<h3>{poem.title}</h3>{/if}
-  <button class="text" aria-expanded={open} onclick={() => { if (!getSelection()?.toString()) open = !open; }}>{poem.text}</button>
+  <button class="text" use:fit={poem.text} aria-expanded={open} onclick={() => { if (!getSelection()?.toString()) open = !open; }}>{poem.text}</button>
   <p class="meta">
-    {#if todo}<button class="tick" role="checkbox" aria-checked={done} aria-label="Done" onclick={ontick}><i></i></button>{/if}
     <span>{when}</span>
     {#if !exact}<span>Not a haiku</span>{/if}
     {#each poem.tags ?? [] as tag (tag)}<button class="quiet tag" onclick={() => ontag(tag)}>{tag}</button>{/each}
@@ -33,15 +44,11 @@
 </article>
 
 <style>
-  article { min-width: 0; transition: opacity .3s; }
-  .done { opacity: .5; }
+  article { min-width: 0; }
   h3 { margin: 0 0 6px; font: 500 15px var(--body); color: var(--on-ground-soft); }
-  .text { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; white-space: pre-line; overflow-wrap: anywhere; font: 550 21px/1.5 var(--display); letter-spacing: -.01em; user-select: text; -webkit-user-select: text; }
+  .text { display: block; width: 100%; padding: 0; border: 0; background: none; overflow: hidden; text-align: left; white-space: pre-line; overflow-wrap: anywhere; font: 550 21px/32px var(--display); letter-spacing: -.01em; user-select: text; -webkit-user-select: text; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 44px; font-size: 14px; color: var(--on-ground-soft); }
   .tag { min-height: 44px; }
-  .tick { width: 44px; height: 44px; margin: 0 -10px 0 -11px; border: 0; background: none; display: grid; place-items: center; }
-  .tick i { width: 22px; height: 17px; border: 2px solid var(--on-ground-soft); border-radius: 52% 48% 45% 55% / 60% 55% 45% 40%; }
-  .tick[aria-checked='true'] i { background: var(--on-ground-soft); }
   .more { font-size: 15px; }
   .more div { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .said { color: var(--on-ground-soft); padding: 2px 0 8px; }

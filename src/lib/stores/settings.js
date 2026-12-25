@@ -2,7 +2,6 @@ import { writable } from 'svelte/store';
 
 export const defaultSettings = {
   poemType: 'haiku',
-  enableTaskTracking: false, // poems can be ticked off
   enableConfetti: true, // leaves, these days
   elevenlabsApiKey: '', // for reading aloud
   ttsPauseDuration: 1.0, // seconds between lines

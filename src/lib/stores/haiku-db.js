@@ -104,7 +104,7 @@ class HaikuDatabase {
       id: this.generateId(),
       createdAt: now,
       updatedAt: now,
-      status: 'todo',
+      status: 'done', // only V1 used this
       tags: [],
       analysis: null,
       syncedAt: null,

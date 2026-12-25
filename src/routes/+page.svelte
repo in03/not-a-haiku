@@ -12,9 +12,9 @@
   import { settingsStore } from '$lib/stores/settings.js';
   import { authStore } from '$lib/stores/auth.js';
   import { sync, syncSoon } from '$lib/sync.js';
+  import { examples } from '$lib/examples.js';
   import { speak, hush } from '$lib/speak.js';
 
-  const HOW = ['Five syllables here', 'Seven more go on this line', 'Then five and you’re done'];
   /** @typedef {{ text: string, form: string, editing: any }} Draft */
   /** @returns {Partial<Draft>} */
   const saved = () => { try { return JSON.parse(localStorage.getItem('draft') ?? '{}'); } catch { return {}; } };
@@ -32,14 +32,16 @@
 
   const type = $derived(poemTypes[form] ?? poemTypes.haiku);
   const goal = $derived(type.syllables);
-  const hint = $derived(form === 'haiku' ? HOW : goal.map((n) => `${n} syllable${n === 1 ? '' : 's'}`));
+  let example = $state(-1); // which one is showing
+  const ghost = $derived(form === 'haiku' ? (examples[example] ?? '') : '');
+  const inspire = () => { example = example < 0 ? Math.floor(Math.random() * examples.length) : (example + 1) % examples.length; };
+  $effect(() => { if (text) example = -1; });
   const exact = $derived(isExact(text, goal));
   const progress = $derived.by(() => { const l = text.split('\n'); return goal.reduce((n, g, i) => n + Math.min(g, countLine(l[i] ?? '')), 0) / goal.reduce((a, b) => a + b); });
   const poems = $derived.by(() => {
     const q = search.trim().toLowerCase(), all = /** @type {any[]} */ ($haikuStore);
     const some = q ? all.filter((p) => [p.title, p.text, ...(p.tags ?? [])].some((s) => s?.toLowerCase().includes(q))) : [...all];
-    const sunk = (/** @type {any} */ p) => +($settingsStore.enableTaskTracking && p.status === 'done');
-    return some.sort((a, b) => sunk(a) - sunk(b) || b.createdAt - a.createdAt);
+    return some.sort((a, b) => b.createdAt - a.createdAt);
   });
 
   $effect(() => { const d = JSON.stringify({ text, form, editing }); try { localStorage.setItem('draft', d); } catch { /* private window */ } });
@@ -54,7 +56,7 @@
     const body = text.trim(), lines = body.split('\n').filter((l) => l.trim()), perfect = exact;
     try {
       if (editing) await haikuStore.update(editing.id, { text: body, lines, form });
-      else await haikuStore.create({ title: '', text: body, lines, form, tags: [], status: $settingsStore.enableTaskTracking ? 'todo' : 'done' });
+      else await haikuStore.create({ title: '', text: body, lines, form, tags: [] });
     } catch { say('Couldn’t save that one. It’s still here, so copy it somewhere safe.'); return; }
     syncSoon();
     landing = true;
@@ -116,10 +118,13 @@
     <button class="quiet" onclick={() => settings.open()}>Settings</button>
   </header>
   <main>
-    <Write bind:this={write} bind:text {goal} {hint} onkeep={keep} />
+    <Write bind:this={write} bind:text {goal} {ghost} onkeep={keep} />
     <div class="acts">
       {#if text.trim() && !landing}
         <button class={exact ? 'solid' : 'quiet'} onclick={keep} in:fade={{ duration: 200 }}>{exact ? 'Keep' : 'Keep it anyway'}</button>
+      {/if}
+      {#if form === 'haiku' && !text && !editing && !landing}
+        <button class="quiet inspire" onpointerdown={(e) => e.preventDefault()} onclick={inspire}>{example < 0 ? 'Need inspiration?' : 'Another'}</button>
       {/if}
       {#if editing && !landing}<button class="quiet" onclick={putDown}>Never mind</button>{/if}
     </div>
@@ -133,9 +138,9 @@
     <div class="poems">
       {#each poems as poem (poem.id)}
         <div animate:flip={{ duration: 350 }}>
-          <Poem {poem} exact={isExact(poem.text, (poemTypes[poem.form] ?? poemTypes[guessType(poem.text, countLine)]).syllables)} todo={$settingsStore.enableTaskTracking} speaking={speaking === poem.id} canSpeak={!!$settingsStore.elevenlabsApiKey.trim()}
+          <Poem {poem} exact={isExact(poem.text, (poemTypes[poem.form] ?? poemTypes[guessType(poem.text, countLine)]).syllables)} speaking={speaking === poem.id} canSpeak={!!$settingsStore.elevenlabsApiKey.trim()}
             onedit={() => edit(poem)} onremove={() => remove(poem)} onspeak={() => read(poem)} ontag={(t) => (search = t)}
-            ontick={() => change(poem, { status: poem.status === 'done' ? 'todo' : 'done' })} ontags={(tags) => change(poem, { tags })} />
+            ontags={(tags) => change(poem, { tags })} />
         </div>
       {/each}
     </div>
@@ -159,6 +164,7 @@
   header .quiet { color: var(--soft); }
   main { position: relative; padding-top: clamp(16px, 9svh, 110px); }
   .acts { display: flex; align-items: center; gap: 22px; min-height: 48px; margin-top: 18px; }
+  .inspire { color: var(--soft); }
   .down { position: absolute; bottom: 4px; left: 50%; translate: -50%; color: var(--on-ground-soft); }
   .ground { padding: 40px max(22px, env(safe-area-inset-left), calc(50vw - 460px)) calc(28px + env(safe-area-inset-bottom)); background: linear-gradient(var(--ground), var(--ground-low) 900px); color: var(--on-ground); }
   .ground input { width: 100%; max-width: 420px; min-height: 48px; margin-bottom: 40px; padding: 0; border: 0; border-bottom: 1px solid var(--on-ground-soft); border-radius: 0; background: none; font-size: 18px; appearance: none; -webkit-appearance: none; }
